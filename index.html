@@ -3,14 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oicram 8</title>
+<title>Флэш</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="title"><span class="ico">🎞</span><span>Oicram 8 - [Untitled-1]</span><span class="wb" aria-hidden="true"><i>–</i><i>□</i><i class="x">✕</i></span></div>
 <div id="menubar"></div>
 <div id="app">
-  <aside id="tools"><div class="lbl">Ferramentas</div><div id="tgrid"></div><div class="lbl sz">Espessura</div><div id="sizes"></div></aside>
+  <aside id="tools"><div class="lbl">Tools</div><div id="tgrid"></div><div class="lbl sz">Tamanho</div><button id="sizeToggle" type="button">14 px ▾</button><div id="sizes" hidden></div></aside>
   <main>
     <div id="bar">
       <div id="tab">Untitled-1*</div>
@@ -37,10 +36,10 @@
     </section>
     <div id="sw"><canvas id="stage"></canvas></div>
     <section id="props">
-      <div class="ptabs"><b>Properties</b></div>
+      <div class="ptabs"><b>Propriedades</b></div>
       <div class="pbody">
         <div class="pic">🎞</div>
-        <div><span class="pdoc">Document</span></div>
+        <div><span class="pdoc">Documento</span></div>
         <label>Tamanho: <span class="val">550 × 400 pixels</span></label>
         <label>Fundo: <input type="color" id="bgc" value="#ffffff"></label>
         <label>Frame rate: <input type="number" id="fps2" min="1" max="60" value="12"> fps</label>
@@ -50,16 +49,16 @@
     </section>
   </main>
   <aside id="side">
-    <div class="ph2">▼ Color</div>
+    <div class="ph2">▼ Color Mixer</div>
     <div class="pb">
       <label><span class="ci"><img src="icons/stroke.gif" alt=""> Traço</span> <input type="color" id="sc" value="#000000"></label>
-      <label><span class="ci"><img src="icons/fill.gif" alt=""> Preenchimento / pincel</span> <input type="color" id="fc" value="#0066cc"></label>
+      <label><span class="ci"><img src="icons/fill.svg" alt=""> Preenchimento / pincel</span> <input type="color" id="fc" value="#0066cc"></label>
       <button id="swap">⇄ Trocar cores</button>
       <label>Fechar lacunas (balde)
         <select id="gap"><option value="0">Não fechar</option><option value="3" selected>Pequenas</option><option value="6">Médias</option><option value="12">Grandes</option></select>
       </label>
     </div>
-    <div class="ph2">▼ Library - Untitled-1</div>
+    <div class="ph2">▼ Library — Untitled-1</div>
     <div class="lh"><span>Name</span><span>Type</span></div>
     <div id="lib"></div>
   </aside>

@@ -2,7 +2,7 @@ const W=550,H=400,N=120,Z=1.35,$=s=>document.querySelector(s);
 const cv=$('#stage'),cx=cv.getContext('2d'),hc=document.createElement('canvas').getContext('2d'),sw=$('#sw');
 cv.width=W*2;cv.height=H*2;
 const fresh=()=>({layers:[{name:'Layer 1',vis:1,lock:0,keys:{0:[]}}],len:24,fps:12,bg:'#ffffff',lib:[]});
-let S;try{S=JSON.parse(localStorage.oicram8)}catch(e){}
+let S;try{S=JSON.parse((localStorage.flash8||localStorage.oicram8))}catch(e){}
 if(!S||!S.layers)S=fresh();
 let cur=0,cl=0,tool='brush',zoom=1,onion=false,sel=null,play=null,drag=null,hover=null,scrub=false;
 let hist=[JSON.stringify(S)],hi=0;
@@ -11,7 +11,7 @@ const SIZES=[2,4,8,14,24,40];let SZ=14;
 const size=()=>SZ,pw=()=>Math.max(1,Math.round(SZ/4));
 
 /* ---------- estado ---------- */
-const save=()=>{try{localStorage.oicram8=JSON.stringify(S)}catch(e){}};
+const save=()=>{try{localStorage.flash8=JSON.stringify(S)}catch(e){}};
 function commit(){hist.length=hi+1;hist.push(JSON.stringify(S));hi++;if(hist.length>60){hist.shift();hi--}save();ui()}
 function restore(i){if(i<0||i>=hist.length)return;hi=i;S=JSON.parse(hist[i]);$('#bgc').value=S.bg;$('#fps').value=S.fps;sel=null;cur=Math.min(cur,S.len-1);cl=Math.min(cl,S.layers.length-1);save();ui()}
 const kf=(l,f)=>{for(let i=f;i>=0;i--)if(l.keys[i])return i;return -1};
@@ -45,7 +45,7 @@ function bucket(p,fc){
   while(st.length){const i=st.pop(),xx=i%w;
     for(const j of[xx>0?i-1:-1,xx<w-1?i+1:-1,i>=w?i-w:-1,i<n-w?i+w:-1])if(j>=0&&!m[j]&&!bar[j]){m[j]=1;st.push(j)}}
   if(m.reduce((q,v)=>q+v,0)>n*.5){S.bg=fc;$('#bgc').value=fc;$('#ebg').value=fc;commit();return}
-  m=dil(m,w,h,Math.max(g,1));
+  m=dil(m,w,h,Math.max(g,2));
   const[r,gr,b]=[1,3,5].map(k=>parseInt(fc.substr(k,2),16)),out=x.createImageData(w,h);
   for(let i=0;i<n;i++)if(m[i]){out.data[i*4]=r;out.data[i*4+1]=gr;out.data[i*4+2]=b;out.data[i*4+3]=255}
   x.putImageData(out,0,0);
@@ -132,13 +132,15 @@ function setZoom(z){zoom=Math.min(4,Math.max(.25,z));cv.style.width=W*Z*zoom+'px
   const s=$('#zs');s.querySelectorAll('[data-c]').forEach(o=>o.remove());if(![...s.options].some(o=>+o.value==zoom)){const o=new Option(Math.round(zoom*100)+'%',zoom);o.dataset.c=1;s.add(o)}s.value=zoom}
 $('#zs').onchange=e=>setZoom(+e.target.value);
 $('#zi').onclick=()=>setZoom(zoom*1.25);$('#zo').onclick=()=>setZoom(zoom/1.25);
-const T=[['select','selection','Seleção (V)','v'],['pencil','pencil','Lápis (Y)','y'],['brush','paintbrush','Pincel (B)','b'],['line','line','Linha (N)','n'],['rect','rectangle','Retângulo (R)','r'],['oval','oval','Oval (O)','o'],['bucket','paintBucket','Balde de tinta (K)','k'],['eye','eyedropper','Conta-gotas (I)','i'],['eraser','eraser','Borracha (E)','e'],['hand','hand','Mão (H)','h'],['zoom','magnifier','Zoom (Z)','z']];
+const T=[['select','select.svg','Seleção (V)','v'],['pencil','pencil.svg','Lápis (Y)','y'],['brush','brush.png','Pincel (B)','b'],['line','line.png','Linha (N)','n'],['rect','rect.svg','Retângulo (R)','r'],['oval','oval.png','Oval (O)','o'],['bucket','bucket.svg','Balde de tinta (K)','k'],['eye','eyedropper.png','Conta-gotas (I)','i'],['eraser','eraser.png','Borracha (E)','e'],['hand','hand.png','Mão (H)','h'],['zoom','zoom.png','Zoom (Z)','z']];
 const cursors={select:'default',hand:'grab',zoom:'zoom-in',eraser:'none',brush:'none'};
 function setTool(t){tool=t;sel=t=='select'?sel:null;cv.style.cursor=cursors[t]||'crosshair';document.querySelectorAll('#tgrid button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));render()}
-T.forEach(([id,ic,tt])=>{const b=document.createElement('button');b.innerHTML=`<img src="icons/${ic}.gif" alt="">`;b.title=tt;b.dataset.t=id;b.onclick=()=>setTool(id);$('#tgrid').append(b)});
+T.forEach(([id,ic,tt])=>{const b=document.createElement('button');b.innerHTML=`<img src="icons/${ic}" alt="">`;b.title=tt;b.dataset.t=id;b.onclick=()=>setTool(id);$('#tgrid').append(b)});
 const sb=$('#sizes');
-SIZES.forEach(s=>{const b=document.createElement('button'),d=Math.max(3,s*Z);b.dataset.s=s;b.title='Espessura '+s;b.innerHTML=`<span style="width:${d}px;height:${d}px"></span>`;b.onclick=()=>{SZ=s;markSize();render()};sb.append(b)});
+SIZES.forEach(s=>{const b=document.createElement('button'),d=Math.max(3,s*Z);b.dataset.s=s;b.title='Espessura '+s;b.innerHTML=`<span style="width:${d}px;height:${d}px"></span>`;b.onclick=()=>{SZ=s;$('#sizeToggle').textContent=s+' px ▾';$('#sizes').hidden=true;$('#sizeToggle').classList.remove('on');markSize();render()};sb.append(b)});
 function markSize(){sb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s==SZ))}
+$('#sizeToggle').textContent=SZ+' px ▾';$('#sizeToggle').onclick=()=>{const open=sb.hidden;sb.hidden=!open;$('#sizeToggle').classList.toggle('on',open)};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tools')){sb.hidden=true;$('#sizeToggle').classList.remove('on')}});
 $('#bgc').oninput=e=>{S.bg=e.target.value;$('#ebg').value=S.bg;save();render()};
 $('#bgc').onchange=()=>commit();
 $('#swap').onclick=()=>{const a=$('#sc'),b=$('#fc'),t=a.value;a.value=b.value;b.value=t};
@@ -195,7 +197,7 @@ function delSel(){if(!sel)return;const a=curObjs(),i=a.indexOf(sel);if(i>=0)a.sp
 
 /* ---------- arquivo ---------- */
 function down(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-const saveJSON=()=>down(new Blob([JSON.stringify(S)],{type:'application/json'}),'oicram8-projeto.json');
+const saveJSON=()=>down(new Blob([JSON.stringify(S)],{type:'application/json'}),'flash-projeto.json');
 function load(s){S=s;hist=[JSON.stringify(S)];hi=0;cur=0;cl=0;sel=null;$('#bgc').value=S.bg;$('#fps').value=S.fps;save();ui()}
 function newDoc(){if(confirm('Descartar o projeto atual e começar um novo?'))load(fresh())}
 $('#open').onchange=e=>{const f=e.target.files[0];if(!f)return;
@@ -218,7 +220,7 @@ async function doExport(){
   const f=val('#fmt'),tr=$('#tr').checked,bg=val('#ebg'),btn=$('#go');btn.disabled=true;btn.textContent='Exportando…';
   try{
     await preload();if(f=='png')down(await blob(frameCv(cur,tr,bg)),`quadro-${cur+1}.png`);
-    else if(f=='zip'){const fl=[];for(let i=0;i<S.len;i++)fl.push([`quadro_${String(i+1).padStart(3,'0')}.png`,new Uint8Array(await(await blob(frameCv(i,tr,bg))).arrayBuffer())]);down(zip(fl),'oicram8-quadros.zip')}
+    else if(f=='zip'){const fl=[];for(let i=0;i<S.len;i++)fl.push([`quadro_${String(i+1).padStart(3,'0')}.png`,new Uint8Array(await(await blob(frameCv(i,tr,bg))).arrayBuffer())]);down(zip(fl),'flash-quadros.zip')}
     else if(f=='json')saveJSON();
     else{
       const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');
@@ -228,7 +230,7 @@ async function doExport(){
       for(let i=0;i<S.len;i++){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
         if(!tr){x.fillStyle=bg;x.fillRect(0,0,c.width,c.height)}x.scale(2,2);drawFrame(x,i,1);
         await new Promise(r=>setTimeout(r,1000/S.fps))}
-      mr.stop();await done;down(new Blob(ch,{type:'video/webm'}),'oicram8.webm')}
+      mr.stop();await done;down(new Blob(ch,{type:'video/webm'}),'flash.webm')}
     $('#dlg').close();
   }catch(err){alert('Não foi possível exportar neste navegador: '+err.message)}
   btn.disabled=false;btn.textContent='Exportar'}
@@ -243,7 +245,7 @@ const M={
   Modify:[['Limpar quadro','',()=>run('clr')],['Remover preenchimentos do quadro','',()=>run('nofill')],['Excluir camada','',delLayer]],
   Control:[['Reproduzir / Parar','play',toggle],['Voltar ao início','',()=>{cur=0;ui()}]],
   Window:[['Mostrar / ocultar painéis','',()=>$('#side').classList.toggle('hide')]],
-  Help:[['Sobre o Oicram 8','',()=>alert('Oicram 8 — editor de animação quadro a quadro.\nAtalhos e zoom do mouse: Edit > Configurações.')]]};
+  Help:[['Sobre o Флэш','',()=>alert('Флэш — редактор покадровой анимации.\nAtalhos e zoom do mouse: Edit > Configurações.')]]};
 const mb=$('#menubar'),closeMenu=()=>{const d=$('#dd');if(d)d.remove()};
 Object.keys(M).forEach(k=>{const b=document.createElement('div');b.className='mi';b.textContent=k;
   b.onclick=e=>{e.stopPropagation();closeMenu();const d=document.createElement('div');d.id='dd';d.style.left=b.offsetLeft+'px';
