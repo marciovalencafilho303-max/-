@@ -1,4 +1,4 @@
-const W=550,H=400,N=120,Z=1.35,$=s=>document.querySelector(s);
+const W=550,H=400,N=120,Z=1.164,$=s=>document.querySelector(s);
 const cv=$('#stage'),cx=cv.getContext('2d'),hc=document.createElement('canvas').getContext('2d'),sw=$('#sw');
 cv.width=W*2;cv.height=H*2;
 const fresh=()=>({layers:[{name:'Layer 1',vis:1,lock:0,keys:{0:[]}}],len:24,fps:12,bg:'#ffffff',lib:[]});
@@ -45,7 +45,7 @@ function bucket(p,fc){
   while(st.length){const i=st.pop(),xx=i%w;
     for(const j of[xx>0?i-1:-1,xx<w-1?i+1:-1,i>=w?i-w:-1,i<n-w?i+w:-1])if(j>=0&&!m[j]&&!bar[j]){m[j]=1;st.push(j)}}
   if(m.reduce((q,v)=>q+v,0)>n*.5){S.bg=fc;$('#bgc').value=fc;$('#ebg').value=fc;commit();return}
-  m=dil(m,w,h,Math.max(g,1));
+  m=dil(m,w,h,Math.max(g,2));
   const[r,gr,b]=[1,3,5].map(k=>parseInt(fc.substr(k,2),16)),out=x.createImageData(w,h);
   for(let i=0;i<n;i++)if(m[i]){out.data[i*4]=r;out.data[i*4+1]=gr;out.data[i*4+2]=b;out.data[i*4+3]=255}
   x.putImageData(out,0,0);
@@ -132,13 +132,15 @@ function setZoom(z){zoom=Math.min(4,Math.max(.25,z));cv.style.width=W*Z*zoom+'px
   const s=$('#zs');s.querySelectorAll('[data-c]').forEach(o=>o.remove());if(![...s.options].some(o=>+o.value==zoom)){const o=new Option(Math.round(zoom*100)+'%',zoom);o.dataset.c=1;s.add(o)}s.value=zoom}
 $('#zs').onchange=e=>setZoom(+e.target.value);
 $('#zi').onclick=()=>setZoom(zoom*1.25);$('#zo').onclick=()=>setZoom(zoom/1.25);
-const T=[['select','select.svg','Seleção (V)','v'],['pencil','pencil.svg','Lápis (Y)','y'],['brush','brush.png','Pincel (B)','b'],['line','line.png','Linha (N)','n'],['rect','rect.svg','Retângulo (R)','r'],['oval','oval.png','Oval (O)','o'],['bucket','bucket.svg','Balde de tinta (K)','k'],['eye','eyedropper.png','Conta-gotas (I)','i'],['eraser','eraser.png','Borracha (E)','e'],['hand','hand.png','Mão (H)','h'],['zoom','zoom.png','Zoom (Z)','z']];
+const T=[['select','selection_tool.gif','Seleção (V)','v'],['pencil','pencil_tool.gif','Lápis (Y)','y'],['brush','brush_tool.gif','Pincel (B)','b'],['line','line_tool.gif','Linha (N)','n'],['rect','rectangle_tool.gif','Retângulo (R)','r'],['oval','oval_tool.gif','Oval (O)','o'],['bucket','paint_bucket_tool.gif','Balde de tinta (K)','k'],['eye','eye_dropper_tool.gif','Conta-gotas (I)','i'],['eraser','eraser_tool.gif','Borracha (E)','e'],['hand','hand_tool.gif','Mão (H)','h'],['zoom','magnifier.gif','Zoom (Z)','z']];
 const cursors={select:'default',hand:'grab',zoom:'zoom-in',eraser:'none',brush:'none'};
 function setTool(t){tool=t;sel=t=='select'?sel:null;cv.style.cursor=cursors[t]||'crosshair';document.querySelectorAll('#tgrid button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));render()}
 T.forEach(([id,ic,tt])=>{const b=document.createElement('button');b.innerHTML=`<img src="icons/${ic}" alt="">`;b.title=tt;b.dataset.t=id;b.onclick=()=>setTool(id);$('#tgrid').append(b)});
 const sb=$('#sizes');
-SIZES.forEach(s=>{const b=document.createElement('button'),d=Math.max(3,s*Z);b.dataset.s=s;b.title='Espessura '+s;b.innerHTML=`<span style="width:${d}px;height:${d}px"></span>`;b.onclick=()=>{SZ=s;markSize();render()};sb.append(b)});
+SIZES.forEach(s=>{const b=document.createElement('button'),d=Math.max(3,s*Z);b.dataset.s=s;b.title='Espessura '+s;b.innerHTML=`<span style="width:${d}px;height:${d}px"></span>`;b.onclick=()=>{SZ=s;$('#sizeToggle').textContent=s+' px ▾';$('#sizes').hidden=true;$('#sizeToggle').classList.remove('on');markSize();render()};sb.append(b)});
 function markSize(){sb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s==SZ))}
+$('#sizeToggle').textContent=SZ+' px ▾';$('#sizeToggle').onclick=()=>{const open=sb.hidden;sb.hidden=!open;$('#sizeToggle').classList.toggle('on',open)};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tools')){sb.hidden=true;$('#sizeToggle').classList.remove('on')}});
 $('#bgc').oninput=e=>{S.bg=e.target.value;$('#ebg').value=S.bg;save();render()};
 $('#bgc').onchange=()=>commit();
 $('#swap').onclick=()=>{const a=$('#sc'),b=$('#fc'),t=a.value;a.value=b.value;b.value=t};
@@ -290,3 +292,47 @@ function ui(){
   $('#tab').textContent='Untitled-1'+(hi?'*':'')}
 $('#bgc').value=S.bg;$('#fps').value=S.fps;$('#ebg').value=S.bg;
 setZoom(1);setTool('brush');markSize();refreshTitles();ui();
+
+// Sincronização dos controles de cor do painel lateral.
+const sideSc=$('#sideSc'),sideFc=$('#sideFc');
+if(sideSc&&sideFc){
+ sideSc.value=$('#sc').value;sideFc.value=$('#fc').value;
+ sideSc.oninput=()=>{$('#sc').value=sideSc.value};
+ sideFc.oninput=()=>{$('#fc').value=sideFc.value};
+ $('#sc').addEventListener('input',()=>sideSc.value=$('#sc').value);
+ $('#fc').addEventListener('input',()=>sideFc.value=$('#fc').value);
+ $('#swapSide').onclick=()=>$('#swap').click();
+}
+$('#handQuick').onclick=()=>setTool('hand');
+$('#zoomQuick').onclick=()=>setTool('zoom');
+
+/* Color Mixer: campos RGB/Alpha e hexadecimal sincronizados com o preenchimento. */
+(()=>{
+ const fill=$('#sideFc'),hex=$('#hex'),preview=$('.color-preview');
+ const rgb=['#cr','#cg','#cb'].map($),alpha=$('#ca');
+ const clamp=n=>Math.max(0,Math.min(255,Number(n)||0));
+ function fromHex(v){
+  const h=(v||'#ffffff').replace('#','').padEnd(6,'0').slice(0,6);
+  return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)||0);
+ }
+ function updateFields(){
+  const v=fill.value.toUpperCase(),a=fromHex(v);
+  hex.value=v;a.forEach((n,i)=>rgb[i].value=n);
+  if(preview)preview.style.background=v;
+ }
+ function updateFill(){
+  const h='#'+rgb.map(x=>clamp(x.value).toString(16).padStart(2,'0')).join('');
+  fill.value=h;$('#fc').value=h;hex.value=h.toUpperCase();
+  if(preview)preview.style.background=h;
+ }
+ fill.addEventListener('input',()=>{updateFields();$('#fc').value=fill.value});
+ rgb.forEach(x=>x.addEventListener('change',updateFill));
+ hex.addEventListener('change',()=>{
+  let h=hex.value.trim();if(!h.startsWith('#'))h='#'+h;
+  if(/^#[0-9a-f]{6}$/i.test(h)){fill.value=h;$('#fc').value=h;updateFields()}
+  else updateFields();
+ });
+ $('#fc').addEventListener('input',()=>{fill.value=$('#fc').value;updateFields()});
+ alpha.addEventListener('change',()=>{alpha.value=Math.max(0,Math.min(100,+alpha.value||0))});
+ updateFields();
+})();
